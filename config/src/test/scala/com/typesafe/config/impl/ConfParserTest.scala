@@ -844,6 +844,25 @@ class ConfParserTest extends TestUtils {
     }
 
     @Test
+    def includeNestedRequiredMissingInExtensionlessInclude() {
+        val dir = java.nio.file.Files.createTempDirectory("conf")
+        java.nio.file.Files.write(dir.resolve("security.conf"),
+            "include required(\"secrets.conf\")\nsecurity.enabled = true\n".getBytes("UTF-8"))
+        val app = dir.resolve("app.conf")
+        java.nio.file.Files.write(app,
+            "include \"security\"\napp.name = demo\n".getBytes("UTF-8"))
+
+        val ex = intercept[ConfigException.IO] {
+            ConfigFactory.parseFile(app.toFile)
+        }
+        assertTrue(s"unexpected message: ${ex.getMessage}", ex.getMessage.contains("secrets.conf"))
+
+        // an extensionless include that is itself missing is still optional
+        java.nio.file.Files.write(app, "include \"nonexistent\"\napp.name = demo\n".getBytes("UTF-8"))
+        assertEquals("demo", ConfigFactory.parseFile(app.toFile).getString("app.name"))
+    }
+
+    @Test
     def includeRequiredFound() {
         val confs = Seq(
             "include required(\"test01\")",

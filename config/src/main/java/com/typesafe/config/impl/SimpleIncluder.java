@@ -186,7 +186,7 @@ class SimpleIncluder implements FullIncluder {
                             .setSyntax(ConfigSyntax.CONF));
                     gotSomething = true;
                 } catch (ConfigException.IO e) {
-                    fails.add(e);
+                    fails.add(candidateMissingOrRethrow(e, confHandle));
                 }
             }
 
@@ -197,7 +197,7 @@ class SimpleIncluder implements FullIncluder {
                     obj = obj.withFallback(parsed);
                     gotSomething = true;
                 } catch (ConfigException.IO e) {
-                    fails.add(e);
+                    fails.add(candidateMissingOrRethrow(e, jsonHandle));
                 }
             }
 
@@ -208,7 +208,7 @@ class SimpleIncluder implements FullIncluder {
                     obj = obj.withFallback(parsed);
                     gotSomething = true;
                 } catch (ConfigException.IO e) {
-                    fails.add(e);
+                    fails.add(candidateMissingOrRethrow(e, propsHandle));
                 }
             }
 
@@ -245,6 +245,16 @@ class SimpleIncluder implements FullIncluder {
         }
 
         return obj;
+    }
+
+    // an IO exception from a nested resource (for example a required include
+    // inside the candidate) must propagate; only the candidate's own failure
+    // means that it does not exist
+    private static ConfigException.IO candidateMissingOrRethrow(ConfigException.IO e,
+            ConfigParseable candidate) {
+        if (!e.origin().equals(candidate.origin()))
+            throw e;
+        return e;
     }
 
     // the Proxy is a proxy for an application-provided includer that uses our
