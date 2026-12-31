@@ -1,0 +1,26 @@
+name: HOCON conformance
+
+# Runs the parser on https://github.com/lejmr/zig-hocon/tree/main/conformance
+# and fails when it passes fewer cases than today. The job summary has the score,
+# section by section, and every failing case.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  conformance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      # the library has no dependencies, so javac alone builds it
+      - run: find config/src/main/java -name '*.java' -exec javac -encoding UTF-8 -d target/hocon ci/HoconJson.java {} +
+      - uses: lejmr/zig-hocon/conformance@0de8eff008c2250fe807a141b3f9ac04cb46f777 # conformance-v0.11.0
+        with:
+          command: java -XX:TieredStopAtLevel=1 -cp target/hocon HoconJson
+          implementation: config
+          version: ${{ github.sha }}
+          min-percent: 88.4 # 521 of 589 pass; raise it as cases get fixed
